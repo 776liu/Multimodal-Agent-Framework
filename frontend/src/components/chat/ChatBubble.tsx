@@ -3,14 +3,11 @@ import type { MessageItem } from '../../types';
 import {
   User,
   Sparkles,
-  Image as ImageIcon,
-  Video,
   ExternalLink,
   X,
   Copy,
   Check,
   Download,
-  CheckCircle2,
   AlertTriangle,
 } from 'lucide-react';
 
@@ -70,7 +67,6 @@ export const ChatBubble: React.FC<ChatBubbleProps> = ({ message, taskStatus }) =
       {/* Bubble Content Body */}
       <div className={`max-w-[82%] sm:max-w-[76%] flex flex-col ${isUser ? 'items-end' : 'items-start'}`}>
         <div className="flex items-center gap-2 mb-1 px-0.5 text-[11px] text-slate-400 font-medium">
-          <span>{isUser ? '用户指令' : 'Agent 编排流水线'}</span>
           {message.created_at && (
             <span className="text-[10px] text-slate-400 font-mono">
               {new Date(message.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
@@ -82,12 +78,7 @@ export const ChatBubble: React.FC<ChatBubbleProps> = ({ message, taskStatus }) =
               className="inline-flex items-center gap-1 text-[10px] font-semibold text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded-full border border-amber-300/70"
               title="部分子任务失败，已交付可用产物"
             >
-              <AlertTriangle className="w-3 h-3" /> 部分成功·降级交付
-            </span>
-          )}
-          {!isUser && taskStatus === 'SUCCESS' && (
-            <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded-full border border-emerald-200/70">
-              <CheckCircle2 className="w-3 h-3" /> 全链路成功
+              <AlertTriangle className="w-3 h-3" /> 部分成功
             </span>
           )}
         </div>
@@ -104,17 +95,6 @@ export const ChatBubble: React.FC<ChatBubbleProps> = ({ message, taskStatus }) =
                   if (item.type === 'video' && item.url) {
                     return (
                       <div key={idx} className="space-y-2.5">
-                        <div className="flex items-center justify-between flex-wrap gap-2">
-                          <div className="flex items-center gap-1.5 text-[11px] font-semibold text-violet-600 bg-violet-50 px-2.5 py-1 rounded-md border border-violet-200/60">
-                            <Video className="w-3.5 h-3.5" />
-                            <span>视频生成工件 (Video Artifact)</span>
-                          </div>
-                          <span className="text-[10px] font-mono text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200/60 flex items-center gap-1">
-                            <CheckCircle2 className="w-3 h-3" />
-                            生成完成
-                          </span>
-                        </div>
-
                         {/* Video Player */}
                         <div className="rounded-xl overflow-hidden border border-slate-200 bg-slate-950 shadow-xs">
                           <video
@@ -130,7 +110,7 @@ export const ChatBubble: React.FC<ChatBubbleProps> = ({ message, taskStatus }) =
 
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-[10px] text-slate-400 font-mono truncate">
-                            链接 24 小时内有效，建议及时下载归档
+24 小时有效
                           </span>
                           <button
                             onClick={() => item.url && handleDownloadImage(item.url)}
@@ -147,17 +127,6 @@ export const ChatBubble: React.FC<ChatBubbleProps> = ({ message, taskStatus }) =
                   if (item.type === 'image' && item.url) {
                     return (
                       <div key={idx} className="space-y-2.5">
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-1.5 text-[11px] font-semibold text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-md border border-indigo-200/60">
-                            <ImageIcon className="w-3.5 h-3.5" />
-                            <span>多模态视觉生成工件 (Image Artifact)</span>
-                          </div>
-                          <span className="text-[10px] font-mono text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200/60 flex items-center gap-1">
-                            <CheckCircle2 className="w-3 h-3" />
-                            质检核验通过
-                          </span>
-                        </div>
-
                         {/* Image Viewer Card */}
                         <div className="relative group/img rounded-xl overflow-hidden border border-slate-200 bg-slate-50 shadow-xs">
                           <img
@@ -218,10 +187,7 @@ export const ChatBubble: React.FC<ChatBubbleProps> = ({ message, taskStatus }) =
             )}
 
             {/* Bubble Footer Action Toolbar */}
-            <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
-              <span className="font-mono text-[10px] text-slate-400">
-                Agent Output Verification: Pass
-              </span>
+            <div className="pt-2 border-t border-slate-100 flex items-center justify-end text-[11px] text-slate-400">
               <button
                 onClick={() => handleCopyText(message.content)}
                 className="flex items-center gap-1 text-slate-400 hover:text-slate-700 transition-colors p-1 rounded hover:bg-slate-50"
@@ -253,10 +219,7 @@ export const ChatBubble: React.FC<ChatBubbleProps> = ({ message, taskStatus }) =
           <div className="relative max-w-5xl max-h-[92vh] flex flex-col items-center">
             {/* Top Toolbar */}
             <div className="w-full flex items-center justify-between text-white pb-3">
-              <span className="text-xs font-medium text-slate-300">
-                多模态图像工件高分辨率预览
-              </span>
-              <div className="flex items-center gap-2">
+              <span />              <div className="flex items-center gap-2">
                 <button
                   onClick={(e) => {
                     e.stopPropagation();

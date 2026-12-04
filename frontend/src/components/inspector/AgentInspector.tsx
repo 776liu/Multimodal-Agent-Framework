@@ -12,7 +12,6 @@ import {
   AlertTriangle,
   ShieldCheck,
   Cpu,
-  Server,
   Zap,
   Check,
   ChevronDown,
@@ -25,7 +24,7 @@ interface TaskView {
   status: string;
   userInput: string;
   callChain: CallChainEntry[];
-  errorSummary: Array<{ model_name: string; capability: string; error_code?: number | null }>;
+  errorSummary: Array<{ model_name: string; capability: string; error_code?: number | null; detail?: string }>;
 }
 
 interface AgentInspectorProps {
@@ -154,6 +153,8 @@ export const AgentInspector: React.FC<AgentInspectorProps> = ({ width }) => {
           error_code: c.error_code ?? null,
           elapsed_ms: c.elapsed_ms ?? 0,
           attempted_at: c.attempted_at,
+          // 失败原因原文（如平台 30003 模型已下线），随 collecting 事件一起下发
+          detail: c.detail,
         } as CallChainEntry);
       });
     });
@@ -202,7 +203,7 @@ export const AgentInspector: React.FC<AgentInspectorProps> = ({ width }) => {
         return (
           <span className="inline-flex items-center gap-1 text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full text-[11px] font-medium border border-slate-200/60">
             <span className="w-1.5 h-1.5 rounded-full bg-slate-400" />
-            空闲就绪
+            空闲
           </span>
         );
     }
@@ -262,14 +263,9 @@ export const AgentInspector: React.FC<AgentInspectorProps> = ({ width }) => {
           <div className="p-1 rounded-md bg-indigo-50 text-indigo-600 shrink-0">
             <Activity className="w-3.5 h-3.5" />
           </div>
-          <div className="min-w-0">
-            <h2 className="font-semibold text-xs text-slate-800 truncate">
-              Agent 观测看板
-            </h2>
-            <p className="text-[10px] text-slate-400 truncate">
-              {selectedHistoryIdx !== null ? '历史任务回放' : '实时链路观测'}
-            </p>
-          </div>
+          <h2 className="font-semibold text-xs text-slate-800 truncate">
+            Agent 观测看板
+          </h2>
         </div>
         <div className="shrink-0">{getStatusBadge(status)}</div>
       </div>
@@ -361,12 +357,8 @@ export const AgentInspector: React.FC<AgentInspectorProps> = ({ width }) => {
               {isExecuting && selectedHistoryIdx === null
                 ? `${liveStage?.active ?? 1}/4`
                 : status === 'SUCCESS'
-                ? '4/4 完成'
-                : status === 'PARTIAL_SUCCESS'
-                ? '带警告完成'
-                : status === 'FAILED'
-                ? '异常终止'
-                : '等待调度'}
+                ? '4/4'
+                : ''}
             </span>
           </div>
 
@@ -408,7 +400,7 @@ export const AgentInspector: React.FC<AgentInspectorProps> = ({ width }) => {
           <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-3 space-y-2">
             <div className="flex items-center justify-between gap-2">
               <span className="text-[11px] font-medium text-slate-400 shrink-0">
-                {selectedHistoryIdx !== null ? '回放任务 ID' : '当前任务 ID'}
+                任务
               </span>
               <span className="text-[10px] font-mono text-slate-700 bg-white px-1.5 py-0.5 rounded border border-slate-200/60 truncate">
                 {view.taskId.slice(0, 14)}...
@@ -416,10 +408,10 @@ export const AgentInspector: React.FC<AgentInspectorProps> = ({ width }) => {
             </div>
             <div>
               <span className="text-[11px] font-medium text-slate-400">
-                用户指令输入
+                指令
               </span>
               <p className="text-xs text-slate-700 font-normal mt-1 bg-white p-2 rounded-lg border border-slate-200/60 leading-relaxed break-words whitespace-pre-wrap select-none">
-                {view.userInput || '（历史任务未记录输入）'}
+                {view.userInput || '—'}
               </p>
             </div>
           </div>
@@ -427,7 +419,7 @@ export const AgentInspector: React.FC<AgentInspectorProps> = ({ width }) => {
           <div className="p-5 text-center border border-dashed border-slate-200 rounded-xl bg-slate-50/50">
             <Cpu className="w-6 h-6 text-slate-300 mx-auto mb-1.5" />
             <p className="text-xs text-slate-400">
-              等待任务触发，启动调度观测
+              暂无任务
             </p>
           </div>
         )}
@@ -443,7 +435,6 @@ export const AgentInspector: React.FC<AgentInspectorProps> = ({ width }) => {
         </div>
 
         {/* Quality Audit Section */}
-        {/* Quality Audit Section */}
         <div className="space-y-2 pt-2 border-t border-slate-100">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-800">
@@ -452,70 +443,61 @@ export const AgentInspector: React.FC<AgentInspectorProps> = ({ width }) => {
             </div>
             <span
               className={`text-[10px] font-bold px-1.5 py-0.2 rounded border ${
-                status === 'PARTIAL_SUCCESS'
+                status === 'IDLE'
+                  ? 'text-slate-400 bg-slate-50 border-slate-200/60'
+                  : status === 'PARTIAL_SUCCESS'
                   ? 'text-amber-700 bg-amber-50 border-amber-300/60'
                   : 'text-emerald-600 bg-emerald-50 border-emerald-200/60'
               }`}
             >
-              {status === 'PARTIAL_SUCCESS' ? '降级交付' : '5.0 / 5.0'}
+              {status === 'IDLE' ? '—' : status === 'PARTIAL_SUCCESS' ? '降级交付' : '通过'}
             </span>
           </div>
 
-          <div
-            className={`rounded-xl p-3 space-y-2 text-xs border ${
-              status === 'PARTIAL_SUCCESS'
-                ? 'bg-amber-50/60 border-amber-100'
-                : 'bg-emerald-50/60 border-emerald-100'
-            }`}
-          >
-            <div className="space-y-1">
-              {(status === 'PARTIAL_SUCCESS'
-                ? [
-                    `${failedCount} 个子任务调用失败，已按降级策略交付可用产物`,
-                    '失败节点已写入调用链日志，可供回溯定位',
-                    '审计日志已持久化至数据库',
-                  ]
-                : [
-                    '输出非空约束检测通过',
-                    '响应模态合规性核验通过',
-                    '审计日志已持久化至数据库',
-                  ]
-              ).map((rule, idx) => (
-                <div
-                  key={idx}
-                  className={`flex items-start gap-1.5 text-[11px] font-normal ${
-                    status === 'PARTIAL_SUCCESS' ? 'text-amber-800' : 'text-emerald-800'
-                  }`}
-                >
-                  {status === 'PARTIAL_SUCCESS' ? (
-                    <AlertTriangle className="w-3 h-3 text-amber-600 shrink-0 mt-0.5" />
-                  ) : (
-                    <Check className="w-3 h-3 text-emerald-600 shrink-0 mt-0.5" />
-                  )}
-                  <span>{rule}</span>
-                </div>
-              ))}
+          {status === 'IDLE' ? (
+            <div className="rounded-xl p-3 text-[11px] text-slate-400 border border-slate-200/70 bg-slate-50/60">
+              暂无审计记录
             </div>
-          </div>
+          ) : (
+            <div
+              className={`rounded-xl p-3 space-y-2 text-xs border ${
+                status === 'PARTIAL_SUCCESS'
+                  ? 'bg-amber-50/60 border-amber-100'
+                  : 'bg-emerald-50/60 border-emerald-100'
+              }`}
+            >
+              <div className="space-y-1">
+                {(status === 'PARTIAL_SUCCESS'
+                  ? [
+                      `${failedCount} 个子任务失败`,
+                      '失败节点已入调用链',
+                      '审计已入库',
+                    ]
+                  : [
+                      '输出非空',
+                      '模态合规',
+                      '审计已入库',
+                    ]
+                ).map((rule, idx) => (
+                  <div
+                    key={idx}
+                    className={`flex items-start gap-1.5 text-[11px] font-normal ${
+                      status === 'PARTIAL_SUCCESS' ? 'text-amber-800' : 'text-emerald-800'
+                    }`}
+                  >
+                    {status === 'PARTIAL_SUCCESS' ? (
+                      <AlertTriangle className="w-3 h-3 text-amber-600 shrink-0 mt-0.5" />
+                    ) : (
+                      <Check className="w-3 h-3 text-emerald-600 shrink-0 mt-0.5" />
+                    )}
+                    <span>{rule}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
 
-        {/* System Runtime Health Status */}
-        <div className="space-y-1.5 pt-2 border-t border-slate-100">
-          <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-400">
-            <Server className="w-3 h-3 text-slate-400" />
-            <span>架构运行节点</span>
-          </div>
-          <div className="grid grid-cols-2 gap-1.5 text-[10px] font-mono text-slate-600">
-            <div className="p-1.5 rounded-lg bg-slate-50 border border-slate-200/60 flex items-center justify-between">
-              <span>TaskRouter</span>
-              <span className="text-emerald-500">Active</span>
-            </div>
-            <div className="p-1.5 rounded-lg bg-slate-50 border border-slate-200/60 flex items-center justify-between">
-              <span>Evaluator</span>
-              <span className="text-emerald-500">Online</span>
-            </div>
-          </div>
-        </div>
       </div>
     </aside>
   );

@@ -3,7 +3,6 @@ import {
   ChevronRight,
   ChevronDown,
   Bot,
-  RefreshCw,
   CheckCircle2,
   AlertTriangle,
   Clock,
@@ -20,16 +19,16 @@ import type { AgentTraceResponse, ProgressEvent } from '../../types';
  *    而不是两张重复卡片。
  */
 
-/** 角色图标与中文职责说明（对应后端 Agent 实际职责，非虚构） */
-const ROLE_META: Record<string, { icon: string; duty: string }> = {
-  orchestrator: { icon: '🎯', duty: '拆解意图 · 派发任务 · 聚合结果 · 审查仲裁' },
-  writer_agent: { icon: '✍️', duty: '文本生成 · 翻译 · 文案 · 看图写作' },
-  image_agent: { icon: '🎨', duty: '文生图 · 图生图' },
-  video_agent: { icon: '🎬', duty: '文生视频 · 图生视频' },
-  reviewer_agent: { icon: '🔍', duty: '规则快筛 · 质量审查 · 打回建议' },
+/** 角色图标（与后端 Agent 一一对应） */
+const ROLE_ICON: Record<string, string> = {
+  orchestrator: '🎯',
+  writer_agent: '✍️',
+  image_agent: '🎨',
+  video_agent: '🎬',
+  reviewer_agent: '🔍',
 };
 
-const FALLBACK: { icon: string; duty: string } = { icon: '🤖', duty: '协作 Agent' };
+const FALLBACK_ICON = '🤖';
 
 interface AgentRoleCardProps {
   trace: AgentTraceResponse | null;
@@ -127,7 +126,7 @@ export const AgentRoleCard: React.FC<AgentRoleCardProps> = ({
           )}
           <Bot className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
           <span className="text-[11px] font-medium text-slate-700 truncate">
-            🎯 Orchestrator · {totalRoles} 个 Agent 协作
+Orchestrator · {totalRoles} 个 Agent
           </span>
           {elapsedSec && (
             <span className="text-[10px] font-mono text-slate-400 shrink-0">
@@ -142,7 +141,7 @@ export const AgentRoleCard: React.FC<AgentRoleCardProps> = ({
               : 'bg-amber-50 text-amber-700'
           }`}
         >
-          {okCount === totalRoles ? '✓ 全部成功' : `${okCount}/${totalRoles} 成功`}
+          {okCount === totalRoles ? '全部成功' : `${okCount}/${totalRoles} 成功`}
         </span>
       </button>
 
@@ -150,12 +149,12 @@ export const AgentRoleCard: React.FC<AgentRoleCardProps> = ({
       {expanded && (
         <div className="px-3 pb-2.5 space-y-2 border-t border-slate-200/60 pt-2">
           {roleTimelines.map((role) => {
-            const meta = ROLE_META[role.role] || FALLBACK;
+            const icon = ROLE_ICON[role.role] || FALLBACK_ICON;
             return (
               <div key={role.role} className="bg-white rounded-lg border border-slate-200/70 p-2">
                 <div className="flex items-center justify-between gap-2 mb-1.5">
                   <div className="flex items-center gap-1.5 min-w-0">
-                    <span className="text-xs">{meta.icon}</span>
+                    <span className="text-xs">{icon}</span>
                     <span className="text-[11px] font-mono font-semibold text-slate-800 truncate">
                       {role.role}
                     </span>
@@ -172,17 +171,11 @@ export const AgentRoleCard: React.FC<AgentRoleCardProps> = ({
                     {role.allOk ? 'OK' : role.hasRevision ? '有修订' : '—'}
                   </span>
                 </div>
-                <div className="text-[10px] text-slate-400 mb-1.5">{meta.duty}</div>
-
                 {/* 竖向时间线：同一角色的多次执行呈现为因果链 */}
                 <div className="space-y-1 pl-3 border-l border-slate-200 ml-0.5">
                   {role.nodes
                     .filter((n) => n.type === 'result')
                     .map((n, i) => {
-                      const key = `${role.role}:${n.step}`;
-                      const isRetry = role.retried.has(key) && i > 0;
-                      const revised =
-                        role.retried.has(key) && i > 0 && revisionEvents.length > 0;
                       return (
                         <div key={i} className="relative text-[10px]">
                           <span
@@ -210,18 +203,7 @@ export const AgentRoleCard: React.FC<AgentRoleCardProps> = ({
                                 ? '审查打回'
                                 : '完成'}
                             </span>
-                            {n.status === 'NEED_REVISION' && (
-                              <span className="text-amber-600 font-medium">
-                                需修订
-                              </span>
-                            )}
                           </div>
-                          {isRetry && revised && (
-                            <div className="text-[9px] text-amber-600/90 mt-0.5 flex items-center gap-1">
-                              <RefreshCw className="w-2.5 h-2.5" />
-                              <span>审查发现问题后自动重做</span>
-                            </div>
-                          )}
                           {n.prompt && (
                             <div className="text-[9px] text-slate-400 mt-0.5 truncate max-w-full">
                               {n.prompt}
@@ -239,10 +221,7 @@ export const AgentRoleCard: React.FC<AgentRoleCardProps> = ({
           {revisionEvents.length > 0 && (
             <div className="flex items-start gap-1.5 text-[10px] text-amber-700 bg-amber-50 border border-amber-200/70 rounded-lg px-2 py-1.5">
               <Clock className="w-3 h-3 shrink-0 mt-0.5" />
-              <span>
-                反思闭环：审查不通过时由 Orchestrator 依据审查意见重做该步骤，
-                共触发 {revisionEvents.length} 次重试（受重试预算约束，不会无限重做）。
-              </span>
+              <span>审查打回 {revisionEvents.length} 次</span>
             </div>
           )}
         </div>

@@ -10,7 +10,6 @@ import {
   Loader2,
   Clock,
   Terminal,
-  Zap,
 } from 'lucide-react';
 
 interface ChatAreaProps {
@@ -79,21 +78,9 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
     <main className="flex-1 flex flex-col h-full bg-slate-50 overflow-hidden relative transition-colors duration-200">
       {/* Workspace Top Header Bar */}
       <header className="h-14 px-5 border-b border-slate-200/80 bg-white/90 backdrop-blur-md flex items-center justify-between shrink-0 z-10 transition-colors">
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2">
-            <span className="font-semibold text-xs text-slate-800 tracking-tight">
-              工作区:
-            </span>
-            <span className="font-mono text-xs text-slate-600 bg-slate-100 px-2 py-0.5 rounded border border-slate-200/60">
-              {currentSessionId}
-            </span>
-            <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-medium bg-indigo-50 text-indigo-700 rounded-full border border-indigo-200/60">
-              <Zap className="w-3 h-3 text-indigo-500" />
-              <span>协同调度流水线</span>
-            </span>
-          </div>
-          <span className="text-[11px] text-slate-400 hidden md:inline">
-            ({messages.length} 条记录)
+        <div className="flex items-center gap-2">
+          <span className="font-mono text-xs text-slate-600 bg-slate-100 px-2 py-0.5 rounded border border-slate-200/60">
+            {currentSessionId}
           </span>
         </div>
 
@@ -102,7 +89,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
           {isExecuting && (
             <div className="flex items-center gap-1.5 bg-amber-50 text-amber-700 border border-amber-200 text-[11px] px-2.5 py-1 rounded-full animate-pulse">
               <Loader2 className="w-3 h-3 animate-spin text-amber-600" />
-              <span>流水线运行中</span>
+              <span>运行中</span>
             </div>
           )}
 
@@ -122,7 +109,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
               <PanelRightOpen className="w-4 h-4 text-indigo-600" />
             )}
             <span className="hidden sm:inline">
-              {inspectorOpen ? '收起看板' : '展开观测看板'}
+              {inspectorOpen ? '收起看板' : '展开看板'}
             </span>
           </button>
         </div>
@@ -131,19 +118,10 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
       {/* Message & Interaction Stream */}
       <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-4 bg-grid-pattern">
         <div className="max-w-4xl mx-auto space-y-4">
-          {/* Welcome Hint When Messages Empty (仅一行说明文字) */}
-          {messages.length === 0 && !isLoadingHistory && (
-            <div className="mt-16 sm:mt-24 text-center select-none">
-              <p className="text-xs text-slate-400 leading-relaxed">
-                输入自然语言指令，系统将自动拆解规划、调度专属模型并执行质检
-              </p>
-            </div>
-          )}
-
           {isLoadingHistory ? (
             <div className="flex items-center justify-center py-24 text-slate-400 gap-2 text-xs">
               <Loader2 className="w-4 h-4 animate-spin text-indigo-600" />
-              <span>载入会话记录中...</span>
+              <span>载入中</span>
             </div>
           ) : (
             messages.map((msg, index) => {
@@ -184,7 +162,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2 text-xs font-semibold text-indigo-600">
                     <Terminal className="w-3.5 h-3.5" />
-                    <span>多模态编排流水线正在执行...</span>
+                    <span>执行中</span>
                   </div>
                   <span className="text-[10px] font-mono text-slate-400">
                     Task ID: {activeTaskId?.slice(0, 8)}
@@ -203,21 +181,16 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
                   <div className="h-3.5 bg-slate-100 rounded skeleton-shimmer w-1/2" />
                 </div>
 
-                {/* 长任务等待提示：视频生成耗时较长，显式告知避免误以为卡死 */}
                 {isLongTask && (
                   <div className="flex items-start gap-1.5 pt-1 text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">
                     <Clock className="w-3 h-3 shrink-0 mt-0.5" />
-                    <span>
-                      检测到视频生成任务，平台推理通常需要 3-6 分钟，请耐心等待；
-                      期间可切换会话，返回后结果会自动保存。
-                    </span>
+                    <span>视频生成通常需要 3–6 分钟</span>
                   </div>
                 )}
 
-                {/* 已等待时长 */}
                 {elapsedMs > 3000 && (
                   <div className="text-[10px] font-mono text-slate-400">
-                    已等待 {formatElapsed(elapsedMs)}
+                    {formatElapsed(elapsedMs)}
                   </div>
                 )}
               </div>

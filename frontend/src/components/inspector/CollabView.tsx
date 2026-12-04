@@ -46,7 +46,7 @@ import {
 interface CollabNode {
   step: number;
   role: string;
-  /** 步骤阶段：planning（编排器拆解）/ produce（业务产��）/ audit（整体审计） */
+  /** 步骤阶段：planning（编排器拆解）/ produce（业务产出）/ audit（整体审计） */
   kind: 'planning' | 'produce' | 'audit';
   status: string;
   calls: CallChainEntry[];
@@ -208,16 +208,18 @@ export const CollabView: React.FC<CollabViewProps> = ({ steps, callChain }) => {
           <CornerUpLeft className="w-3.5 h-3.5 text-indigo-600" />
           <span>协作链路</span>
         </div>
-        <span className="text-[10px] font-mono text-slate-400 bg-slate-100 px-1.5 py-0.2 rounded">
-          {nodes.length} 步 · {totalCalls} 次调用 · {fmtMs(totalMs)}
-          {failCount > 0 && <span className="text-rose-500 font-semibold"> · {failCount} 失败</span>}
-          {depCount > 0 && <span className="text-indigo-500 font-semibold"> · {depCount} 依赖</span>}
-        </span>
+        {nodes.length > 0 && (
+          <span className="text-[10px] font-mono text-slate-400 bg-slate-100 px-1.5 py-0.2 rounded">
+            {nodes.length} 步 · {totalCalls} 次调用 · {fmtMs(totalMs)}
+            {failCount > 0 && <span className="text-rose-500 font-semibold"> · {failCount} 失败</span>}
+            {depCount > 0 && <span className="text-indigo-500 font-semibold"> · {depCount} 依赖</span>}
+          </span>
+        )}
       </div>
 
       {nodes.length === 0 ? (
         <div className="text-xs text-slate-400 p-3 bg-slate-50 rounded-lg text-center border border-slate-100">
-          暂无可还原的执行轨迹
+          暂无轨迹
         </div>
       ) : (
         <div className="rounded-xl border border-slate-200/80 bg-white p-2.5">
@@ -250,16 +252,6 @@ export const CollabView: React.FC<CollabViewProps> = ({ steps, callChain }) => {
                       <span className="text-[11px] font-semibold text-slate-800 font-mono truncate">
                         {node.role}
                       </span>
-                      {node.kind === 'planning' && (
-                        <span className="text-[9px] px-1 rounded bg-indigo-50 text-indigo-600 border border-indigo-200/60">
-                          意图拆解
-                        </span>
-                      )}
-                      {node.kind === 'audit' && (
-                        <span className="text-[9px] px-1 rounded bg-slate-100 text-slate-500">
-                          整体审计
-                        </span>
-                      )}
                       {multiCall && (
                         <span className="text-[9px] px-1 rounded bg-amber-50 text-amber-700 border border-amber-200/60">
                           {node.calls.length} 次调用
@@ -276,7 +268,6 @@ export const CollabView: React.FC<CollabViewProps> = ({ steps, callChain }) => {
                         className="mt-0.5 text-[10px] text-slate-500 truncate"
                         title={node.dispatchText}
                       >
-                        <span className="text-slate-400">派发：</span>
                         {node.kind === 'planning'
                           ? `拆解为 ${nodes.filter((n) => n.step > 0 && n.kind !== 'audit').length} 个子任务`
                           : node.dispatchText}
@@ -334,13 +325,10 @@ export const CollabView: React.FC<CollabViewProps> = ({ steps, callChain }) => {
                           </span>
                         );
                       })}
-                      {node.produced.length === 0 && (
-                        <span className="text-[9px] text-slate-400">
-                          {node.status === 'DISPATCHED' || node.status === 'UNKNOWN'
-                            ? '执行中…'
-                            : '无新产物'}
-                        </span>
-                      )}
+                      {node.produced.length === 0 &&
+                        (node.status === 'DISPATCHED' || node.status === 'UNKNOWN') && (
+                          <span className="text-[9px] text-slate-400">执行中…</span>
+                        )}
                       {node.inputArtifacts.length > 0 && node.kind !== 'planning' && (
                         <span className="text-[9px] text-slate-400">
                           输入 {node.inputArtifacts.map((a) => artifactMeta(a.type).label).join('/')}
@@ -353,12 +341,12 @@ export const CollabView: React.FC<CollabViewProps> = ({ steps, callChain }) => {
                       <div className="mt-1 flex items-center gap-1 text-[9px] text-indigo-600 bg-indigo-50/70 border border-indigo-100 rounded px-1.5 py-0.5 w-fit">
                         <CornerUpLeft className="w-2.5 h-2.5" />
                         <span>
-                          依赖 步骤{node.referenceStep}
+                          依赖 {node.referenceStep}
                           {node.referenceStep === 0
-                            ? ' 的对话历史产物'
-                            : ` 的${(nodes.find((n) => n.step === node.referenceStep)?.produced || [])
+                            ? ''
+                            : ` · ${(nodes.find((n) => n.step === node.referenceStep)?.produced || [])
                                 .map((a) => artifactMeta(a.type).label)
-                                .join('/') || '产物'}`}
+                                .join('/')}`}
                         </span>
                       </div>
                     )}
