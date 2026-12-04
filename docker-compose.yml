@@ -1,0 +1,60 @@
+# 演示录制环境：一条命令起全栈
+#   docker compose up -d          启动
+#   docker compose logs -f backend
+#   docker compose down           停止（数据在 ./data 里，不会丢）
+#
+# 端口说明：本机 8100 已被「投研账号分析器」占用，因此后端对外映射到 8110。
+# 前端(1277) 通过容器网络直连 backend:8100，不受影响。
+
+services:
+  redis:
+    image: redis:7-alpine
+    container_name: mml-redis
+    command: ["redis-server", "--save", "60", "1", "--appendonly", "no"]
+    ports:
+      - "6380:6379"          # 6379 留给本机 redis，避免冲突
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: mml-backend
+    depends_on:
+      redis:
+        condition: service_healthy
+    environment:
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      PYTHONUNBUFFERED: "1"
+    volumes:
+      # 模型密钥用挂载而不是打进镜像
+      - ./config:/app/config:ro
+      # SQLite 历史会话 + data/videos 视频归档，落在宿主机，容器重建不丢
+      - ./data:/app/data
+      - ./logs:/app/logs
+    ports:
+      - "8110:8100"
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: mml-frontend
+    depends_on:
+      - backend
+    environment:
+      VITE_PROXY_TARGET: http://backend:8100
+      # macOS 上挂载卷的原生 inotify 事件不可靠，退化为轮询
+      CHOKIDAR_USEPOLLING: "true"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules      # 用镜像内的 node_modules，避免被宿主空目录覆盖
+    ports:
+      - "1277:1277"
+    restart: unless-stopped

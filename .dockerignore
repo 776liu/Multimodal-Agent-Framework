@@ -1,0 +1,25 @@
+# 依赖与构建产物（容器内自行安装）
+.venv/
+.uv-cache/
+node_modules/
+frontend/node_modules/
+frontend/dist/
+
+# 密钥与本地数据——绝不进镜像
+config/model.yaml
+data/
+logs/
+*.db
+*.db-shm
+*.db-wal
+dump.rdb
+
+# 杂物
+.git/
+__pycache__/
+*.pyc
+.DS_Store
+开题/
+期末论文框架/
+简历/
+tests/

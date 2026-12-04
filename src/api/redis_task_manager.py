@@ -1,5 +1,6 @@
 import uuid
 import json
+import os
 import time
 import redis
 from src.api.task_manager import TaskManager
@@ -41,14 +42,17 @@ class RedisTaskManager(TaskManager):
     目的：视频长任务不再阻塞文本任务的消费（毕设差异点 1 / E2 实验）。
     """
     def __init__(self,
-                 host: str = "localhost",
-                 port: int = 6379,
+                 host: str = None,
+                 port: int = None,
                  queue_key: str = "agent:queue",
                  expire_seconds: int = 3600,
                  task_prefix: str = "agent:task:",
                  progress_prefix: str = "agent:progress:",
                  id_map_prefix: str = "agent:idmap:",
                  queue_keys: dict = None):
+        # 默认值保持本机行为不变；容器环境下可用 REDIS_HOST/REDIS_PORT 覆盖
+        host = host or os.getenv("REDIS_HOST", "localhost")
+        port = int(port or os.getenv("REDIS_PORT", "6379"))
         pool = redis.ConnectionPool(host=host, port=port, decode_responses=True)
         self.client = redis.Redis(connection_pool=pool)
         self.queue_key = queue_key

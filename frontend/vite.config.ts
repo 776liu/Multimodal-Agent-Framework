@@ -9,7 +9,8 @@ export default defineConfig({
     port: 1277,
     proxy: {
       '/api': {
-        target: 'http://127.0.0.1:8100',
+        // 默认走本机后端；容器内由 compose 注入 VITE_PROXY_TARGET=http://backend:8100
+        target: process.env.VITE_PROXY_TARGET || 'http://127.0.0.1:8100',
         changeOrigin: true,
       },
     },
