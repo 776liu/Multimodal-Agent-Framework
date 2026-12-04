@@ -36,11 +36,17 @@ class TaskResult:
 
 @dataclass
 class LLMResponse:
-    """大模型的输出"""
+    """大模型的输出
+
+    fatal / detail 用于区分"这次调用偶然失败"与"平台侧不可恢复"：
+    换模型重试对后者毫无意义（同一把 Key、同一个平台），必须快速终态。
+    """
     status: str
     data: Optional[TaskResult] = None
     error_code: Optional[int] = None
     model_name: str = ""
+    fatal: bool = False     # True = 平台级不可恢复（模型下线/余额不足/鉴权失败）
+    detail: str = ""        # 平台原始错误说明（含业务错误码），供日志与前端提示
 
 @dataclass
 class CallChainEntry:
@@ -58,6 +64,7 @@ class CallChainEntry:
     agent: str = ""            # 发起该调用的 Agent 角色名，如 writer_agent
     elapsed_ms: int = 0        # 本次模型调用耗时（毫秒）
     step: int = 0              # 所属步骤号（0 = 任务级，如 orchestrator 的规划）
+    detail: str = ""           # 失败原因原文（含平台业务错误码），便于定位"403 到底是哪种 403"
 
 @dataclass
 class BuilderInput:

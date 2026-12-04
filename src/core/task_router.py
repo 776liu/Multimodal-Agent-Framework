@@ -2,6 +2,7 @@ import json
 from src.core.router import Router
 from src.core.llm_client import LLMClient
 from src.core.models import ExecutionPlan, Subtask
+from src.core.json_parse import load_json_from_text
 import uuid
 
 SYSTEM_PROMPT = """你是一个任务拆解专家。你的职责是分析用户输入，判断任务意图，并将复杂任务拆解为有序的子任务列表。
@@ -136,23 +137,26 @@ class TaskRouter:
 
         self.last_status = response.status
         if response.status == "SUCCESS" :
+            data = load_json_from_text(response.data.content)
+            if data is None:
+                # 解析失败的现场要留证据：此前一律吞成"空计划"，
+                # 排查时完全看不出是思维链/围栏/截断哪一类问题。
+                head = (response.data.content or "").strip()[:200].replace("\n", " ")
+                print(f"[DEBUG] 拆解结果无法解析为JSON，前200字: {head}")
+                return ExecutionPlan(
+                    intent = "error",
+                    task_id = "task_" + uuid.uuid4().hex,
+                    subtasks = []
+                )
             try:
-                # 容错解析：模型有时会用 ```json ... ``` 代码块包裹 JSON，
-                # 剥掉 Markdown 围栏后再解析
-                content = response.data.content.strip()
-                if content.startswith("```"):
-                    content = content.split("```")[1]
-                    if content.startswith("json"):
-                        content = content[4:]
-                    content = content.strip()
-                data = json.loads(content)
                 subtasks = [Subtask(**s) for s in data["subtasks"]]
                 return ExecutionPlan(
                     intent = data["intent"],
                     task_id = "task_" + uuid.uuid4().hex,
                     subtasks = subtasks
                 )
-            except (json.JSONDecodeError, KeyError) as e:
+            except (KeyError, TypeError) as e:
+                print(f"[DEBUG] 拆解结果字段不符合契约: {e}")
                 return ExecutionPlan(
                     intent = "error",
                     task_id = "task_" + uuid.uuid4().hex,

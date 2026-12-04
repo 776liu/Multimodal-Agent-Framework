@@ -66,14 +66,16 @@ models:
     capability: "image-to-text"
 
   # ---- 视频（Video Agent，异步提交 + 轮询，实测约 3-6 分钟）----
+  # 注：Wan-AI/Wan2.2 全系已于 2026-12 从平台下线（403 / code 30003 Model disabled），
+  #     在役视频模型为 MiniMaxAI/MiniMax-H3；换模型前先查 GET /v1/models?type=video
   - registered_name: "video-t2v"
-    model_name: "Wan-AI/Wan2.2-T2V-A14B"
+    model_name: "MiniMaxAI/MiniMax-H3"
     endpoint: "https://api.siliconflow.cn/v1/video/submit"
     api_key: "sk-xxxxxxxxxxxx"
     capability: "video-generation"
 
   - registered_name: "video-i2v"
-    model_name: "Wan-AI/Wan2.2-I2V-A14B"
+    model_name: "MiniMaxAI/MiniMax-H3"
     endpoint: "https://api.siliconflow.cn/v1/video/submit"
     api_key: "sk-xxxxxxxxxxxx"
     capability: "image-to-video"

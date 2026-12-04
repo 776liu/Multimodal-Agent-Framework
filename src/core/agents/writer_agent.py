@@ -50,10 +50,15 @@ class WriterAgent(BaseAgent):
         )
 
         if resp.status != "SUCCESS":
+            issues = [f"文本生成失败(错误码 {resp.error_code})"]
+            if resp.detail:
+                issues.append(resp.detail)
             return AgentResponse.failed(
                 self.name,
                 error_code=resp.error_code,
-                issues=[f"文本生成失败(错误码 {resp.error_code})"],
+                issues=issues,
+                fatal=resp.fatal,
+                detail=resp.detail,
             )
 
         content = (resp.data.content or "").strip()

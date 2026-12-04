@@ -31,8 +31,12 @@ class ImageAgent(BaseAgent):
              model_info: dict) -> AgentResponse:
         # 有上游图片则走图生图，否则文生图
         ref_image = message.first_image_url
+        # 链式任务的关键：把上游文本（如 Writer 写的场景描写）拼进 prompt，
+        # 否则本步只拿到 TaskRouter 的元指令（"根据上一步的描写出图"），
+        # 扩散模型只能照着这句话自由发挥，出来的画面与描写毫无关系。
+        prompt = self.compose_visual_prompt(message.prompt, self.upstream_text(message))
         # 压制模型自发的伪文字/水印（模型固有缺陷，prompt 层面规避）
-        prompt = apply_no_text(message.prompt, is_video=False)
+        prompt = apply_no_text(prompt, is_video=False)
 
         self.model_invoked = True
         self._mark_call_start()
@@ -46,10 +50,15 @@ class ImageAgent(BaseAgent):
         )
 
         if resp.status != "SUCCESS":
+            issues = [f"图像生成失败(错误码 {resp.error_code})"]
+            if resp.detail:
+                issues.append(resp.detail)
             return AgentResponse.failed(
                 self.name,
                 error_code=resp.error_code,
-                issues=[f"图像生成失败(错误码 {resp.error_code})"],
+                issues=issues,
+                fatal=resp.fatal,
+                detail=resp.detail,
             )
 
         url = resp.data.url if resp.data else None

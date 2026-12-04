@@ -23,6 +23,8 @@ export interface CallChainEntry {
   elapsed_ms?: number;
   /** 所属步骤号（0 = 任务级，如 orchestrator 的意图拆解）。老数据为 0 */
   step?: number;
+  /** 失败原因原文（含平台业务错误码，如 30003 模型已下线）。老数据为空串 */
+  detail?: string;
 }
 
 /** 单次模型调用明细（T-15）：随 collecting 事件增量下发 */
@@ -36,6 +38,8 @@ export interface ProgressCallDetail {
   attempted_at?: string;
   /** 所属步骤号（T-16） */
   step?: number;
+  /** 失败原因原文（含平台业务错误码） */
+  detail?: string;
 }
 
 /** 任务进度事件（工单 T-01 /progress 端点） */
@@ -118,6 +122,7 @@ export interface LogRecord {
     model_name: string;
     capability: string;
     error_code?: number | null;
+    detail?: string;
   }>;
 }
 
@@ -158,7 +163,7 @@ export interface SessionHistoryResponse {
     user_input?: string;
     summary?: TaskResultItem[];
     call_chain?: CallChainEntry[];
-    error_summary?: Array<{ model_name: string; capability: string; error_code?: number | null }>;
+    error_summary?: Array<{ model_name: string; capability: string; error_code?: number | null; detail?: string }>;
   }>;
 }
 

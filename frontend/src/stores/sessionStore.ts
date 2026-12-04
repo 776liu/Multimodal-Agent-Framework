@@ -9,7 +9,7 @@ export interface SessionTaskHistoryItem {
   created_at?: string;
   user_input?: string;
   call_chain?: CallChainEntry[];
-  error_summary?: Array<{ model_name: string; capability: string; error_code?: number | null }>;
+  error_summary?: Array<{ model_name: string; capability: string; error_code?: number | null; detail?: string }>;
 }
 
 interface SessionState {

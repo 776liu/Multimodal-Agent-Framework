@@ -186,6 +186,11 @@ class Orchestrator:
                         break
                     step_rejected = True
 
+                # 平台级不可恢复（模型下线/余额不足）：重做本步只会得到同一个错误，
+                # 直接按步骤失败收尾，把额度留给后续步骤与最终审查。
+                if response.fatal:
+                    break
+
                 if not context.can_retry(subtask.step):
                     break
 
@@ -216,6 +221,7 @@ class Orchestrator:
                         "elapsed_ms": c.elapsed_ms,
                         "attempted_at": c.attempted_at,
                         "step": c.step,
+                        "detail": c.detail,
                     }
                     for c in call_chain[chain_cursor:]
                 ],

@@ -157,6 +157,10 @@ class AgentResponse:
     artifacts: List[Artifact] = field(default_factory=list)
     issues: List[str] = field(default_factory=list)
     error_code: Optional[int] = None
+    # 平台级不可恢复错误（模型下线/余额不足/Key 失效）：
+    # 换模型、重做本步都无意义，Orchestrator 见 True 即停止重试，直接按失败收尾。
+    fatal: bool = False
+    detail: str = ""       # 失败原因原文（含平台业务错误码），落进调用链便于溯源
 
     @property
     def ok(self) -> bool:
@@ -168,9 +172,10 @@ class AgentResponse:
                    artifacts=artifacts or [], output_text=output_text)
 
     @classmethod
-    def failed(cls, agent_name: str, error_code: int = -1, issues: List[str] = None) -> "AgentResponse":
+    def failed(cls, agent_name: str, error_code: int = -1, issues: List[str] = None,
+               fatal: bool = False, detail: str = "") -> "AgentResponse":
         return cls(status=STATUS_FAILED, agent_name=agent_name,
-                   error_code=error_code, issues=issues or [])
+                   error_code=error_code, issues=issues or [], fatal=fatal, detail=detail)
 
     @classmethod
     def need_revision(cls, agent_name: str, issues: List[str]) -> "AgentResponse":
@@ -184,6 +189,7 @@ class AgentResponse:
             "artifacts": [a.to_dict() for a in self.artifacts],
             "issues": list(self.issues),
             "error_code": self.error_code,
+            "fatal": self.fatal,
         }
 
     @classmethod
@@ -195,6 +201,7 @@ class AgentResponse:
             artifacts=[Artifact.from_dict(a) for a in data.get("artifacts") or []],
             issues=list(data.get("issues") or []),
             error_code=data.get("error_code"),
+            fatal=bool(data.get("fatal", False)),
         )
 
 

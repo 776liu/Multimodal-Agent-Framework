@@ -39,8 +39,14 @@ class VideoAgent(BaseAgent):
     def _run(self, message: AgentMessage, context: TaskContext,
              model_info: dict) -> AgentResponse:
         ref_image = message.first_image_url
+        # 同 ImageAgent：元指令（"以上一步图片作为首帧生成视频"）本身不含画面信息，
+        # 有上游文本时拼进去，让模型知道该动起来的是什么场景。
+        prompt = self.compose_visual_prompt(
+            message.prompt, self.upstream_text(message),
+            scene_hint="画面需延续以下场景描写与动作",
+        )
         # 压制模型自发的伪文字/水印（模型固有缺陷，prompt 层面规避）
-        prompt = apply_no_text(message.prompt, is_video=True)
+        prompt = apply_no_text(prompt, is_video=True)
 
         # 视频为异步长任务，LLMClient 内部已实现提交+轮询与超时预算
         self.model_invoked = True
@@ -55,10 +61,16 @@ class VideoAgent(BaseAgent):
         )
 
         if resp.status != "SUCCESS":
+            issues = [f"视频生成失败(错误码 {resp.error_code})"]
+            if resp.detail:
+                # 带上平台原始说明：403 到底是"模型下线"还是"余额不足"，只看错误码分不清
+                issues.append(resp.detail)
             return AgentResponse.failed(
                 self.name,
                 error_code=resp.error_code,
-                issues=[f"视频生成失败(错误码 {resp.error_code})"],
+                issues=issues,
+                fatal=resp.fatal,
+                detail=resp.detail,
             )
 
         url = resp.data.url if resp.data else None

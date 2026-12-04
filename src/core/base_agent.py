@@ -24,6 +24,7 @@ from src.core.contracts import (
 )
 from src.core.router import Router
 from src.core.llm_client import LLMClient
+from src.core.json_parse import strip_reasoning
 from src.core.models import CallChainEntry
 
 import time
@@ -115,8 +116,13 @@ class BaseAgent(ABC):
             last_response = response
             if self.model_invoked:
                 self._record_chain(model_info, capability, "FAILED", response.error_code,
-                                   step=message.step)
+                                   step=message.step, detail=response.detail)
             failed_models.append(model_info["registered_name"])
+
+            # 平台级不可恢复（模型下线/余额不足/Key 失效）：换模型是同一个死人，
+            # 直接终态返回，既不浪费一轮调用，也避免把"模型下线"报成"生成失败"。
+            if response.fatal:
+                return response
 
             # 失败且仍可重试 → 换模型；否则终止
             if not context.can_retry(message.step):
@@ -137,8 +143,42 @@ class BaseAgent(ABC):
         """标记一次模型调用开始（Agent 在 llm_client.call 前调用）"""
         self._call_started_at = time.time()
 
+    def upstream_text(self, message: AgentMessage, max_chars: int = 600) -> str:
+        """取上游最近的文本产物，作为视觉生成的"画面依据"。
+
+        2026-12-04 事故：链式任务「先写 150 字描写 → 再按描写出图」出的图
+        是一张稻田风景照。原因是编排器只把 TaskRouter 生成的那句**元指令**
+        （"根据前一步生成的写实场景描写，生成一张同场景图片"）当 prompt 传给
+        Image Agent，而描写文本虽然作为 artifact 传进来了却没人用 ——
+        扩散模型只能照着元指令瞎编。
+
+        所以视觉类 Agent 一律把上游文本拼进 prompt：路由模型愿意写具体画面
+        最好，写成"根据上一步…"也不至于丢信息。
+        """
+        for artifact in reversed(message.artifacts or []):
+            if artifact.type == "text" and artifact.content and artifact.content.strip():
+                # 入 prompt 前再剥一次思维链：LLMClient 已剥，但历史产物/自造
+                # artifact 未必干净，脏文本一旦进扩散模型就变成"画面跑偏"。
+                return strip_reasoning(artifact.content).strip()[:max_chars]
+        return ""
+
+    @staticmethod
+    def compose_visual_prompt(instruction: str, scene: str,
+                              scene_hint: str = "画面内容请严格依据以下场景描写") -> str:
+        """把"元指令"与"具体画面依据"拼成一条完整的生成 prompt"""
+        instruction = (instruction or "").strip().rstrip("。.")
+        if not scene:
+            return instruction
+        if not instruction:
+            return scene
+        # 上游文本已经出现在指令里（路由模型直接写了画面）就不重复堆叠
+        if scene[:24] and scene[:24] in instruction:
+            return instruction
+        return f"{instruction}。{scene_hint}：{scene}"
+
     def _record_chain(self, model_info: dict, capability: str, status: str,
-                      error_code: Optional[int] = None, step: int = 0) -> None:
+                      error_code: Optional[int] = None, step: int = 0,
+                      detail: str = "") -> None:
         """记录一条调用链（供 Orchestrator 汇总落库）
 
         附带角色名与本次调用耗时（工单 T-01）：
@@ -159,6 +199,7 @@ class BaseAgent(ABC):
             agent=self.name,
             elapsed_ms=elapsed_ms,
             step=step,
+            detail=detail,
         ))
 
     def artifacts_from_response(self, response: AgentResponse) -> List[Artifact]:

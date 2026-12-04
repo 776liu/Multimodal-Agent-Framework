@@ -17,6 +17,7 @@ Reviewer 自身不做重试，避免与 Orchestrator 的预算机制打架。
 from typing import List
 
 from src.core.base_agent import BaseAgent
+from src.core.json_parse import load_json_from_text
 from src.core.contracts import (
     Artifact,
     AgentMessage,
@@ -202,24 +203,10 @@ class ReviewerAgent(BaseAgent):
         返回 (score, issues) 或 None（解析失败）。
         不再返回模型自报的 pass 字段——严格度由本项目阈值决定（工单 T-04）。
         """
-        import json
-
-        content = (raw or "").strip()
-        if content.startswith("```"):
-            content = content.split("```")[1]
-            if content.startswith("json"):
-                content = content[4:]
-            content = content.strip()
-
-        # 提取第一个 JSON 对象
-        start = content.find("{")
-        end = content.rfind("}")
-        if start == -1 or end == -1 or end <= start:
-            return None
-
-        try:
-            data = json.loads(content[start:end + 1])
-        except (json.JSONDecodeError, ValueError):
+        # 统一走 json_parse：先剥思维链，再按括号配平取第一个 JSON 对象。
+        # 旧实现是"首个 { 到最后一个 }"，思维链里若夹了示例 JSON 就会被粘成非法片段。
+        data = load_json_from_text(raw)
+        if data is None:
             return None
 
         if not isinstance(data, dict) or "score" not in data:

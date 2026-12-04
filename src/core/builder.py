@@ -51,6 +51,7 @@ class Builder:
                     "agent" : c.agent,
                     "elapsed_ms" : c.elapsed_ms,
                     "step" : c.step,
+                    "detail" : c.detail,
                 }
                 for c in input.call_chain
             ],
@@ -58,7 +59,10 @@ class Builder:
                 {
                     "model_name" : c.model_name,
                     "capability" : c.capability,
-                    "error_code" : c.error_code
+                    "error_code" : c.error_code,
+                    # 失败原因原文：403 可能来自"模型下线"或"余额不足"，
+                    # 只留错误码会让排障退化成猜谜
+                    "detail" : c.detail,
                 }
                 for c in input.call_chain if c.status == "FAILED"
             ]
